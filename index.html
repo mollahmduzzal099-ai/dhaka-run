@@ -28,4 +28,427 @@
         }
         .comic-border {
             border: 4px solid #18181b;
-            box-shadow: 4px 4px 0px #1
+            box-shadow: 4px 4px 0px #18181b;
+        }
+        .comic-text {
+            text-shadow: 2px 2px 0 #18181b, -1px -1px 0 #18181b, 1px -1px 0 #18181b, -1px 1px 0 #18181b;
+        }
+        .arcade-num {
+            font-family: 'Bungee', 'Hind Siliguri', sans-serif;
+        }
+        #game-frame {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            background: #87ceeb;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 4px solid #18181b;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.65), 0 0 0 3px #facc15;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .touch-btn {
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            color: #18181b;
+            border: 3px solid #18181b;
+            box-shadow: 0 4px 0 #18181b;
+            font-weight: 700;
+            transition: transform 0.08s, box-shadow 0.08s;
+            cursor: pointer;
+        }
+        .touch-btn:active, .touch-btn.active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #18181b;
+        }
+        .touch-btn-slide {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #ffffff;
+        }
+        @keyframes floatY {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .floating {
+            animation: floatY 2.2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4">
+
+    <!-- Game Frame -->
+    <div id="game-frame">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Comic HUD -->
+        <div id="hud" class="hidden absolute inset-x-0 top-0 p-2 sm:p-3 flex items-start justify-between pointer-events-none z-10">
+            <!-- Top-Left: Avatar, Score, Khamba, Health -->
+            <div class="flex items-start gap-2 sm:gap-3">
+                <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-xl bg-amber-100 comic-border flex items-center justify-center overflow-hidden shrink-0">
+                    <canvas id="avatarCanvas" width="60" height="60" class="w-full h-full"></canvas>
+                </div>
+                <div class="flex flex-col gap-0.5 sm:gap-1">
+                    <div class="flex items-baseline gap-1.5 text-xs sm:text-base font-bold comic-text text-yellow-300 leading-none">
+                        <span>স্কোর:</span>
+                        <span id="hud-score" class="arcade-num text-white text-sm sm:text-lg">0</span>
+                    </div>
+                    <div class="flex items-center gap-1 text-[11px] sm:text-sm font-bold comic-text text-amber-200 leading-none">
+                        <span>⚡ খাম্বা:</span>
+                        <span id="hud-khamba" class="arcade-num text-yellow-300">0</span>
+                    </div>
+                    <div class="flex items-center gap-1 mt-0.5">
+                        <span class="text-xs sm:text-sm drop-shadow">❤️</span>
+                        <div class="w-24 sm:w-36 h-3 sm:h-4 bg-zinc-800 rounded-full border-2 border-zinc-950 overflow-hidden p-[1px]">
+                            <div id="hud-health" class="h-full bg-gradient-to-r from-red-500 via-orange-400 to-lime-400 rounded-full transition-all duration-150" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top-Right: Level, Timer, Dawai Level -->
+            <div class="flex flex-col items-end gap-0.5 sm:gap-1">
+                <div class="text-[11px] sm:text-base font-bold comic-text text-lime-300 leading-none">
+                    লেভেল: ঢাকা রান
+                </div>
+                <div class="flex items-center gap-1 text-xs sm:text-base font-bold comic-text text-white leading-none">
+                    <span>⏱️</span>
+                    <span id="hud-timer" class="arcade-num text-amber-200">00:00</span>
+                </div>
+                <div class="flex items-center gap-1 mt-0.5">
+                    <span class="text-[10px] sm:text-xs font-bold comic-text text-orange-300">দাওয়াই লেভেল</span>
+                    <div class="w-20 sm:w-32 h-3 sm:h-4 bg-zinc-800 rounded-full border-2 border-zinc-950 overflow-hidden p-[1px]">
+                        <div id="hud-dawai" class="h-full bg-gradient-to-r from-yellow-400 via-orange-500 to-red-600 rounded-full transition-all duration-150" style="width: 20%;"></div>
+                    </div>
+                </div>
+                <label class="pointer-events-auto cursor-pointer mt-1 bg-zinc-900/80 hover:bg-zinc-800 border-2 border-zinc-950 text-amber-300 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-bold flex items-center gap-1 shadow">
+                    <span>🎵</span>
+                    <span id="hud-audio-status">চালু</span>
+                    <input type="file" id="audio-upload-hud" accept="audio/*" class="hidden">
+                </label>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="absolute inset-0 bg-slate-950/65 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 z-20 text-center">
+            <div class="floating bg-amber-400 text-zinc-950 px-5 py-2 rounded-2xl comic-border mb-3">
+                <h1 class="text-2xl sm:text-4xl font-bold tracking-tight">ঢাকা রান: খাম্বা ও দাওয়াই</h1>
+            </div>
+            <p class="text-white font-bold comic-text text-sm sm:text-lg max-w-md mb-4">
+                খাম্বা কাঁধে নিয়ে ঢাকার রাস্তায় দৌড়ান! কয়েন (খাম্বা) খেলে বলবে <span class="text-yellow-300">"রাগ করলা?"</span>
+            </p>
+            <button id="start-btn" class="touch-btn px-8 py-3 rounded-2xl text-xl sm:text-2xl mb-3">
+                ▶ খেলা শুরু করুন
+            </button>
+            <label class="cursor-pointer bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold px-4 py-2 rounded-xl comic-border text-xs sm:text-sm mb-3 flex items-center gap-2 transition">
+                <span id="start-audio-label">✅ অটো অডিও চালু: rag-korla.mp3 (বদলাতে চাইলে ক্লিক করুন)</span>
+                <input type="file" id="audio-upload-start" accept="audio/*" class="hidden">
+            </label>
+            <div class="bg-zinc-900/80 border-2 border-zinc-700 rounded-xl px-4 py-2 text-xs sm:text-sm text-amber-100">
+                লাফ দিন: <b class="text-yellow-300">Space / ▲</b> &nbsp;|&nbsp; নিচু হন (স্লাইড): <b class="text-sky-300">▼</b>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameover-screen" class="hidden absolute inset-0 bg-zinc-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 z-30 text-center">
+            <div class="bg-rose-500 text-white px-6 py-2 rounded-2xl comic-border mb-3">
+                <h2 class="text-2xl sm:text-4xl font-bold comic-text">ধরা পড়েছেন! দাওয়াই খেতে হবে!</h2>
+            </div>
+            <div class="bg-amber-100 text-zinc-900 comic-border rounded-2xl px-6 py-4 mb-5 flex flex-col gap-1.5 min-w-[240px]">
+                <div class="text-lg font-bold flex justify-between gap-4">
+                    <span>মোট স্কোর:</span>
+                    <span id="final-score" class="arcade-num text-orange-600">0</span>
+                </div>
+                <div class="text-base font-bold flex justify-between gap-4">
+                    <span>সংগৃহীত খাম্বা:</span>
+                    <span id="final-khamba" class="arcade-num text-amber-600">0</span>
+                </div>
+                <div class="text-base font-bold flex justify-between gap-4">
+                    <span>টিঁকে থাকার সময়:</span>
+                    <span id="final-time" class="arcade-num text-sky-700">00:00</span>
+                </div>
+            </div>
+            <button id="replay-btn" class="touch-btn px-8 py-3 rounded-2xl text-xl sm:text-2xl">
+                ↻ আবার খেলুন
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile / Touch Buttons -->
+    <div class="w-full max-w-[960px] mt-3 px-2 flex items-center justify-between gap-4">
+        <button id="btn-slide" class="touch-btn touch-btn-slide px-6 py-3 sm:px-8 sm:py-4 rounded-2xl text-base sm:text-xl flex items-center gap-2">
+            <span>▼</span> <span>স্লাইড</span>
+        </button>
+        <div class="hidden sm:block text-xs text-slate-300 font-medium">
+            কীবোর্ড: <b class="text-yellow-300">Space / ↑</b> লাফ &nbsp;•&nbsp; <b class="text-sky-300">↓</b> স্লাইড
+        </div>
+        <button id="btn-jump" class="touch-btn px-7 py-3 sm:px-9 sm:py-4 rounded-2xl text-base sm:text-xl flex items-center gap-2">
+            <span>▲</span> <span>লাফ দিন</span>
+        </button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = 960;
+        const H = 540;
+        canvas.width = W;
+        canvas.height = H;
+
+        const ROAD_TOP = 375;
+        const GROUND_Y = 475;
+        const GRAVITY = 0.85;
+        const JUMP_FORCE = -16.5;
+
+        const hud = document.getElementById('hud');
+        const hudScore = document.getElementById('hud-score');
+        const hudKhamba = document.getElementById('hud-khamba');
+        const hudHealth = document.getElementById('hud-health');
+        const hudTimer = document.getElementById('hud-timer');
+        const hudDawai = document.getElementById('hud-dawai');
+        const startScreen = document.getElementById('start-screen');
+        const gameoverScreen = document.getElementById('gameover-screen');
+        const finalScoreEl = document.getElementById('final-score');
+        const finalKhambaEl = document.getElementById('final-khamba');
+        const finalTimeEl = document.getElementById('final-time');
+
+        let state = 'menu';
+        let speed = 6.5;
+        let score = 0;
+        let khambaCount = 0;
+        let health = 100;
+        let dawaiLevel = 18;
+        let elapsedSeconds = 0;
+        let frame = 0;
+        let bgOffset = 0;
+        let shakeTime = 0;
+        let animationId = null;
+
+        const runner = {
+            x: 340, y: GROUND_Y, vy: 0, w: 46, h: 108,
+            isJumping: false, isSliding: false, slideTimer: 0, stumbleTimer: 0, runCycle: 0
+        };
+        const chaser = { x: 110, y: GROUND_Y, targetX: 110, runCycle: 1.5 };
+
+        let obstacles = [];
+        let collectibles = [];
+        let dustParticles = [];
+        let floatingTexts = [];
+        let obstacleTimer = 70;
+        let collectibleTimer = 110;
+        let speechBubble = { text: "", timer: 0 };
+        let slipSlowTimer = 0;
+
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, endFreq, duration, type = 'sine', vol = 0.12) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        function playJumpSound() { ensureAudio(); playTone(220, 540, 0.16, 'triangle', 0.14); }
+        function playCoinSound() {
+            ensureAudio();
+            playTone(660, 990, 0.12, 'sine', 0.14);
+            setTimeout(() => playTone(990, 1320, 0.14, 'sine', 0.1), 55);
+        }
+        function playHitSound() { ensureAudio(); playTone(180, 65, 0.25, 'sawtooth', 0.15); }
+
+        // Permanent MP3 audio from GitHub Pages for collecting coin ("রাগ করলা?")
+        const coinDialogueAudio = new Audio('./rag-korla.mp3');
+        coinDialogueAudio.preload = 'auto';
+
+        function handleCustomAudioUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) {
+                document.getElementById('start-audio-label').innerText = '✅ অটো অডিও চালু: rag-korla.mp3';
+                document.getElementById('hud-audio-status').innerText = 'চালু';
+                return;
+            }
+            const tempUrl = URL.createObjectURL(file);
+            coinDialogueAudio.src = tempUrl;
+            coinDialogueAudio.load();
+            document.getElementById('start-audio-label').innerText = '✅ অডিও যুক্ত হয়েছে: ' + file.name;
+            document.getElementById('hud-audio-status').innerText = 'চালু';
+        }
+        document.getElementById('audio-upload-start').addEventListener('change', handleCustomAudioUpload);
+        document.getElementById('audio-upload-hud').addEventListener('change', handleCustomAudioUpload);
+
+        function playCoinDialogue() {
+            speechBubble.text = "রাগ করলা?";
+            speechBubble.timer = 95;
+            try {
+                ensureAudio();
+                coinDialogueAudio.pause();
+                coinDialogueAudio.currentTime = 0;
+                const p = coinDialogueAudio.play();
+                if (p && typeof p.catch === 'function') {
+                    p.catch(() => playCoinSound());
+                }
+                return;
+            } catch (_) {}
+            playCoinSound();
+        }
+
+        function drawSpeechBubble(x, y, text) {
+            ctx.save();
+            ctx.font = 'bold 17px Hind Siliguri, sans-serif';
+            const padX = 14;
+            const tw = ctx.measureText(text).width;
+            const bw = tw + padX * 2;
+            const bh = 36;
+            const bx = Math.max(12, x - bw / 2);
+            const by = y - bh;
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#18181b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bw, bh, 12);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x - 6, by + bh);
+            ctx.lineTo(x + 2, by + bh + 12);
+            ctx.lineTo(x + 10, by + bh);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x - 5, by + bh - 3, 14, 5);
+            ctx.fillStyle = '#b91c1c';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, bx + bw / 2, by + bh / 2 + 1);
+            ctx.restore();
+        }
+
+        function drawHudAvatar() {
+            const ac = document.getElementById('avatarCanvas').getContext('2d');
+            ac.clearRect(0, 0, 60, 60);
+            ac.fillStyle = '#fef3c7'; ac.fillRect(0, 0, 60, 60);
+            ac.fillStyle = '#f8fafc'; ac.fillRect(14, 40, 32, 22);
+            ac.fillStyle = '#27272a'; ac.fillRect(14, 40, 10, 22); ac.fillRect(36, 40, 10, 22);
+            ac.fillStyle = '#d99b66'; ac.strokeStyle = '#18181b'; ac.lineWidth = 2.5;
+            ac.beginPath(); ac.arc(30, 26, 15, 0, Math.PI * 2); ac.fill(); ac.stroke();
+            ac.fillStyle = '#18181b'; ac.beginPath(); ac.arc(30, 21, 15, Math.PI, Math.PI * 2);
+            ac.lineTo(45, 22); ac.lineTo(15, 22); ac.fill();
+            ac.beginPath(); ac.arc(24, 25, 2.2, 0, Math.PI * 2); ac.arc(36, 25, 2.2, 0, Math.PI * 2); ac.fill();
+            ac.fillRect(23, 30, 14, 3);
+            ac.fillStyle = '#991b1b'; ac.beginPath(); ac.arc(30, 35, 4, 0, Math.PI); ac.fill();
+        }
+
+        function drawBackground() {
+            const sky = ctx.createLinearGradient(0, 0, 0, ROAD_TOP);
+            sky.addColorStop(0, '#5ec8f2'); sky.addColorStop(0.65, '#bfe9ff'); sky.addColorStop(1, '#fff3c4');
+            ctx.fillStyle = sky; ctx.fillRect(0, 0, W, ROAD_TOP);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            const cloudOffset = (bgOffset * 0.15) % (W + 300);
+            for (let i = 0; i < 4; i++) {
+                const cx = ((i * 310 - cloudOffset) % (W + 300) + (W + 300)) % (W + 300) - 120;
+                const cy = 55 + (i % 2) * 35;
+                ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+                ctx.arc(cx + 28, cy - 8, 32, 0, Math.PI * 2); ctx.arc(cx + 60, cy, 24, 0, Math.PI * 2); ctx.fill();
+            }
+
+            const b1Offset = (bgOffset * 0.35) % 240;
+            const farColors = ['#d99b82', '#e8c49a', '#b6c7d6', '#c9a992'];
+            for (let i = -1; i < 6; i++) {
+                const bx = i * 240 - b1Offset;
+                const bh = 160 + ((i * 53) % 70);
+                ctx.fillStyle = farColors[(i + 10) % farColors.length];
+                ctx.strokeStyle = '#3f3f46'; ctx.lineWidth = 2;
+                ctx.fillRect(bx, ROAD_TOP - bh, 175, bh); ctx.strokeRect(bx, ROAD_TOP - bh, 175, bh);
+                ctx.fillStyle = '#475569';
+                for (let wx = 18; wx < 145; wx += 36)
+                    for (let wy = 24; wy < bh - 40; wy += 38)
+                        ctx.fillRect(bx + wx, ROAD_TOP - bh + wy, 18, 22);
+            }
+
+            const b2Offset = (bgOffset * 0.7) % 320;
+            const awnings = ['#ef4444', '#f59e0b', '#10b981', '#0ea5e9'];
+            for (let i = -1; i < 5; i++) {
+                const sx = i * 320 - b2Offset;
+                ctx.fillStyle = (i % 2 === 0) ? '#f3d5b5' : '#e7c6ff';
+                ctx.strokeStyle = '#18181b'; ctx.lineWidth = 2.5;
+                ctx.fillRect(sx + 10, ROAD_TOP - 135, 210, 135); ctx.strokeRect(sx + 10, ROAD_TOP - 135, 210, 135);
+                ctx.fillStyle = awnings[(i + 8) % awnings.length];
+                ctx.beginPath(); ctx.moveTo(sx, ROAD_TOP - 75); ctx.lineTo(sx + 230, ROAD_TOP - 75);
+                ctx.lineTo(sx + 215, ROAD_TOP - 102); ctx.lineTo(sx + 15, ROAD_TOP - 102); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fde047';
+                for (let st = 25; st < 200; st += 44) ctx.fillRect(sx + st, ROAD_TOP - 98, 18, 21);
+                const tx = sx + 270;
+                ctx.fillStyle = '#78350f'; ctx.fillRect(tx - 10, ROAD_TOP - 120, 20, 120);
+                ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#14532d';
+                ctx.beginPath(); ctx.arc(tx, ROAD_TOP - 140, 42, 0, Math.PI * 2);
+                ctx.arc(tx - 26, ROAD_TOP - 122, 28, 0, Math.PI * 2); ctx.arc(tx + 26, ROAD_TOP - 122, 28, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath(); ctx.arc(tx - 12, ROAD_TOP - 125, 5, 0, Math.PI * 2); ctx.arc(tx + 14, ROAD_TOP - 135, 5, 0, Math.PI * 2); ctx.fill();
+            }
+
+            const curbOffset = bgOffset % 64;
+            ctx.fillStyle = '#e5e7eb'; ctx.fillRect(0, ROAD_TOP - 12, W, 16);
+            for (let x = -curbOffset; x < W + 64; x += 64) {
+                ctx.fillStyle = '#dc2626'; ctx.fillRect(x, ROAD_TOP - 2, 32, 10);
+                ctx.fillStyle = '#f8fafc'; ctx.fillRect(x + 32, ROAD_TOP - 2, 32, 10);
+            }
+            ctx.fillStyle = '#52525b'; ctx.fillRect(0, ROAD_TOP + 8, W, H - ROAD_TOP);
+            ctx.strokeStyle = '#18181b'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(0, ROAD_TOP + 8); ctx.lineTo(W, ROAD_TOP + 8); ctx.stroke();
+            const lineOffset = bgOffset % 110;
+            ctx.fillStyle = '#f8fafc';
+            for (let x = -lineOffset; x < W + 110; x += 110) ctx.fillRect(x, ROAD_TOP + 68, 56, 8);
+        }
+
+        function drawRunner() {
+            ctx.save();
+            if (runner.stumbleTimer > 0 && Math.floor(frame / 4) % 2 === 0) ctx.globalAlpha = 0.55;
+            const shadowScale = Math.max(0.45, 1 - (GROUND_Y - runner.y) / 220);
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath(); ctx.ellipse(runner.x, GROUND_Y + 4, 34 * shadowScale, 9 * shadowScale, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.translate(runner.x, runner.y);
+            if (runner.isSliding) { ctx.translate(0, -24); ctx.rotate(-0.45); }
+            const legSwing = runner.isJumping ? 0.65 : Math.sin(runner.runCycle) * 0.8;
+            const bob = runner.isJumping ? 0 : Math.abs(Math.sin(runner.runCycle)) * -6;
+            ctx.translate(0, bob);
+            ctx.strokeStyle = '#18181b'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+
+            ctx.save(); ctx.translate(-4, -36); ctx.rotate(-legSwing);
+            ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(-7, 0, 14, 30, 6); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#1e3a8a'; ctx.beginPath(); ctx.roundRect(-6, 26, 22, 11, 5); ctx.fill(); ctx.stroke(); ctx.restore();
+
+            ctx.save(); ctx.translate(6, -36); ctx.rotate(legSwing);
+            ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(-7, 0, 14, 30, 6); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#1e3a8a'; ctx.beginPath(); ctx.roundRect(-6, 26, 22, 11, 5); ctx.fill(); ctx.stroke(); ctx.restore();
+
+            ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(-18, -80, 38, 48, 10); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#27272a'; ctx.beginPath(); ctx.roundRect(-16, -78, 34, 34, 6); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(-3, -78, 10, 34);
+
+            ctx.save(); ctx.translate(-6, -80); ctx.rotate(-0.42);
+            ctx.fillStyle = '#a8a29e'; ctx.beginPath(); ctx.roundRect(-62, -9, 138, 18, 4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#78716c'; ctx.fillRect(-60, 2, 134, 5);
+            ctx.fillStyle = '#57534e'; ctx.fillRect(54, -24, 10, 48); ctx.strokeRect(54, -2
